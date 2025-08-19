@@ -54,16 +54,19 @@ async fn main() {
 
             sleep(Duration::from_secs(3)).await; // 1 seconds
 
-            let cur_state = main_player_read.lock().unwrap().machine_state.state.clone();
-            let player_addr = {
+            let (player_addr, name, cur_state) = {
                 let s = main_player_read.lock().unwrap();
-                s.game.leader_addr.clone()
+                (
+                    s.game.leader_addr.clone(),
+                    s.name.clone(),
+                    s.machine_state.state.clone(),
+                )
             };
             match cur_state {
                 States::OnGame => {
                     let leader_conn_client = GRPCPlayerCommClient::new(player_addr);
 
-                    play_game(is_leader, leader_conn_client).await;
+                    play_game(is_leader, name, leader_conn_client).await;
                 }
                 // else tries to join a game
                 States::WaitingForGame => {

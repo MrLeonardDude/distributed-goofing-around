@@ -1,5 +1,7 @@
 use std::sync::{Arc, Mutex};
 
+use uuid::Uuid;
+
 use crate::domains::player::MainPlayer;
 use crate::infrastructure::distributed_goofing::game_information::Player;
 
@@ -25,5 +27,9 @@ impl PlayerCommunicationService {
 }
 
 pub trait PlayerCommClient {
-    fn send_decision(&self, decision: i32) -> impl std::future::Future<Output = bool> + Send;
+    fn send_decision(
+        &self,
+        name: Uuid,
+        decision: i32,
+    ) -> impl std::future::Future<Output = bool> + Send;
 }

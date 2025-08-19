@@ -1,5 +1,6 @@
 use log::{error, info};
 use std::net::SocketAddr;
+use uuid::Uuid;
 
 use crate::infrastructure::{
     distributed_goofing::{
@@ -25,7 +26,7 @@ impl PlayerCommunication for PlayerCommunicationService {
         request: Request<Decision>,
     ) -> Result<Response<DecisionConfirmation>, Status> {
         info!("[Send Decision] request {:?}", &request);
-        let decision = request.into_inner().result;
+        let inner_request = request.into_inner();
 
         let mut result = ResultScenarios::Accepted.into();
         if !self.is_leader {
@@ -35,13 +36,26 @@ impl PlayerCommunication for PlayerCommunicationService {
         }
 
         let check_all_players_decided = {
-            let mut main_player = self.main_player.lock().unwrap();
-            main_player.game.current_values.push(decision);
+            let mut result = false;
+            match Uuid::parse_str(&inner_request.name) {
+                Ok(res) => {
+                    let mut main_player = self.main_player.lock().unwrap();
+                    main_player
+                        .game
+                        .current_values
+                        .insert(res, inner_request.result);
 
-            main_player.game.current_values.len() as i32 == main_player.game.n_players
+                    result = main_player.game.current_values.len() + 1
+                        == self.players.lock().unwrap().len();
+                }
+                Err(error) => {
+                    error!("Error on creating uuid {}", error);
+                }
+            }
+            result
         };
         // check if everyone sent their decisions
-        if check_all_players_decided {
+        if !check_all_players_decided {
             return Ok(Response::new(DecisionConfirmation { decision: result }));
         }
 
@@ -53,7 +67,9 @@ impl PlayerCommunication for PlayerCommunicationService {
             match client.await {
                 Ok(mut client) => {
                     match client
-                        .send_consensus(Request::new(Consensus { result: decision }))
+                        .send_consensus(Request::new(Consensus {
+                            result: inner_request.result,
+                        }))
                         .await
                     {
                         Ok(_res) => {
@@ -149,9 +165,15 @@ pub struct GRPCPlayerCommClient {
 }
 
 impl PlayerCommClient for GRPCPlayerCommClient {
-    async fn send_decision(&self, decision: i32) -> bool {
+    async fn send_decision(&self, name: Uuid, decision: i32) -> bool {
         match PlayerCommunicationClient::connect(self.player_addr.clone()).await {
-            Ok(mut client) => match client.send_decision(Decision { result: decision }).await {
+            Ok(mut client) => match client
+                .send_decision(Decision {
+                    name: String::from(name),
+                    result: decision,
+                })
+                .await
+            {
                 Ok(_res) => {
                     return true;
                 }
