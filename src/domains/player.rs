@@ -1,0 +1,22 @@
+use crate::domains::{game::Game, machine_state::MachineState};
+
+#[derive(Default)]
+pub struct ConfirmedFavouriteNumbers {
+    pub numbers: Vec<i32>,
+}
+
+pub struct MainPlayer {
+    pub machine_state: MachineState,
+    pub game: Game,
+    pub decided_numbers: Vec<i32>,
+}
+
+impl Default for MainPlayer {
+    fn default() -> Self {
+        return MainPlayer {
+            machine_state: MachineState::default(),
+            game: Game::default(),
+            decided_numbers: Vec::new(),
+        };
+    }
+}

@@ -1,0 +1,49 @@
+syntax = "proto3";
+package distributedgoofing;
+
+service PlayerCommunication {
+    rpc SendDecision(Decision) returns (DecisionConfirmation);
+
+    rpc JoinGame(GameInformation) returns (JoinConfirmation);
+
+    rpc SendConsensus(Consensus) returns(ConsensusConfirmation);
+}
+
+enum ResultScenarios {
+    ACCEPTED = 0;
+    REJECTED = 1;
+}
+
+message Decision {
+    int32 result = 1;
+}
+
+message DecisionConfirmation {
+    ResultScenarios decision = 1;
+}
+
+message Consensus {
+    int32 result = 2;
+}
+
+message ConsensusConfirmation {
+    ResultScenarios consensus = 1;
+}
+
+message GameInformation {
+    message Player {
+        string addr = 1;
+    }
+    
+    message Leader {
+        string addr = 1;
+    }
+
+    string name = 1;
+    repeated Player players = 2;
+    Leader leader = 3;
+}
+
+message JoinConfirmation {
+    ResultScenarios confirmation = 1;
+}
